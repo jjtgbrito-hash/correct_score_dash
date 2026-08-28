@@ -12,14 +12,13 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("⚽ Correct Score & Goal Sniper Pro v2.4")
+st.title("⚽ Correct Score & Goal Sniper Pro v2.5")
 st.caption("Trading Desportivo Profissional • Triagem Automática com Cobertura Global")
 st.markdown("---")
 
 # -----------------------------------------------------------------------------
 # BARRA LATERAL - PAINEL DE CONTROLO
 # -----------------------------------------------------------------------------
-# Tenta puxar dos Secrets do Streamlit Cloud (se configurado)
 default_api_key = st.secrets.get("API_SPORTS_KEY", "")
 
 st.sidebar.header("🔑 Autenticação API")
@@ -86,10 +85,9 @@ selected_league_name = st.sidebar.selectbox("Selecionar Competição:", list(sor
 selected_league_id = sorted_leagues[selected_league_name]
 
 # -----------------------------------------------------------------------------
-# FUNÇÃO DE CHAMADA À API (DINÂMICA)
+# FUNÇÃO DE CHAMADA À API
 # -----------------------------------------------------------------------------
 def get_fixtures(api_key, league_id, game_date):
-    # Calcula a season com base no ano da data selecionada
     season_year = game_date.year
     url = f"https://v3.football.api-sports.io/fixtures?league={league_id}&season={season_year}&date={game_date}"
     headers = {"x-apisports-key": api_key}
@@ -97,16 +95,12 @@ def get_fixtures(api_key, league_id, game_date):
     try:
         res = requests.get(url, headers=headers)
         if res.status_code == 200:
-            data = res.json()
-            fixtures = data.get("response", [])
-            
-            # Se a liga estiver entre épocas ou transição de ano, tenta o ano anterior
+            fixtures = res.json().get("response", [])
             if not fixtures:
                 fallback_url = f"https://v3.football.api-sports.io/fixtures?league={league_id}&season={season_year - 1}&date={game_date}"
                 res_fb = requests.get(fallback_url, headers=headers)
                 if res_fb.status_code == 200:
                     fixtures = res_fb.json().get("response", [])
-                    
             return fixtures
         return []
     except Exception as e:
@@ -132,7 +126,6 @@ else:
         home_team, away_team = selected_game.split(" vs ")
         fixture_id_demo = "1035047"
     else:
-        # Puxa os jogos reais do dia com hora local
         games_dict = {
             f"{f['teams']['home']['name']} vs {f['teams']['away']['name']} ({f['fixture']['date'][11:16]}h)": f['fixture']['id'] 
             for f in fixtures
@@ -140,7 +133,6 @@ else:
         selected_game = st.selectbox("Escolher Jogo do Dia:", list(games_dict.keys()))
         must_win = st.checkbox("Must Win Confirmado para o Favorito ou Ambas?", value=True)
         
-        # Separa os nomes limpos das equipas
         raw_names = selected_game.split(" (")[0]
         home_team, away_team = raw_names.split(" vs ")
         fixture_id_demo = games_dict[selected_game]
@@ -148,7 +140,6 @@ else:
     if st.button(f"🚀 Analisar {selected_game}"):
         with st.spinner(f"A analisar métricas de {home_team} vs {away_team}..."):
             
-            # Métricas de exemplo
             ht_over_last10 = 70.0        
             cond_avg_goals = 3.1         
             game_over25_general = 58.0   
@@ -162,18 +153,15 @@ else:
             btts_general_avg = 70.0      
             no_score_concede_rate = 22.0 
 
-            # Validação dos Métodos
             m1_over_ht = (ht_over_last10 > 65.0) and (cond_avg_goals > 2.8) and (game_over25_general > 50.0)
             m2_over15 = (league_over15 > 70.0) and (team_cond_over15 > 70.0)
             m3_over25 = (league_over25 > 50.0) and (cond_avg_goals > 2.8) and (game_over25_freq > 55.0)
             m4_btts   = (btts_general_avg > 67.0) and (no_score_concede_rate < 30.0)
 
-            # HEADER DO JOGO
             st.markdown(f"## ⚔️ {home_team}  —VS—  {away_team}")
             st.caption(f"Competição: {selected_league_name} | ID Interno: {fixture_id_demo}")
             st.markdown("---")
 
-            # PAINEL DE MÉTODOS DE GOLOS
             st.markdown("### 📋 Triagem dos 4 Métodos de Golos")
             c1, c2, c3, c4 = st.columns(4)
 
@@ -195,20 +183,19 @@ else:
 
             st.markdown("---")
 
-            # VEREDICTO CORRECT SCORE
             st.markdown("### 🎯 Decisão Final: Correct Score Sniper")
 
             if m3_over25 and m4_btts and must_win:
                 st.success(f"✅ DECISÃO: ELEGÍVEL PARA CORRECT SCORE ({home_team} vs {away_team})")
                 st.markdown("""
-                * **Tipologia Recomendada:** Placard Ambas Marcam (`2x2`, `3x1`, `3x3`)
+                * **Tipologia Recomendada:** Placard Ambas Marcam (2x2, 3x1, 3x3)
                 * **Gestão Live:** Se houver golo precoce (até aos 20'), aplicar **Freebet** reduzindo no máximo **50% do lucro potencial**.
-                * **Alvo de Retorno:** Jackpot $\ge$ 500% sobre a stake.
+                * **Alvo de Retorno:** Jackpot maior ou igual a 500% sobre a stake.
                 """)
             elif m3_over25 and (not m4_btts) and must_win:
                 st.warning(f"✅ DECISÃO: ELEGÍVEL PARA GOLEADA / CLEAN SHEET ({home_team} vs {away_team})")
                 st.markdown("""
-                * **Tipologia Recomendada:** Goleada do Favorito (`3x0`, `4x0`)
+                * **Tipologia Recomendada:** Goleada do Favorito (3x0, 4x0)
                 * **Gestão Live:** Ajustar proteção mediante o controlo do jogo.
                 """)
             else:
