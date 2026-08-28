@@ -1,4 +1,3 @@
-
 import streamlit as st
 import requests
 import pandas as pd
@@ -13,20 +12,23 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("⚽ Correct Score & Goal Sniper Pro v2.3")
-st.caption("Trading Desportivo Profissional • Triagem Automática com Cobertura Global de Ligas")
+st.title("⚽ Correct Score & Goal Sniper Pro v2.4")
+st.caption("Trading Desportivo Profissional • Triagem Automática com Cobertura Global")
 st.markdown("---")
 
 # -----------------------------------------------------------------------------
 # BARRA LATERAL - PAINEL DE CONTROLO
 # -----------------------------------------------------------------------------
+# Tenta puxar dos Secrets do Streamlit Cloud (se configurado)
+default_api_key = st.secrets.get("API_SPORTS_KEY", "")
+
 st.sidebar.header("🔑 Autenticação API")
-api_key = st.sidebar.text_input("API-Sports Key:", type="password")
+api_key = st.sidebar.text_input("API-Sports Key:", value=default_api_key, type="password")
 
 st.sidebar.header("📅 Seleção do Jogo")
 selected_date = st.sidebar.date_input("Data dos Jogos:", date.today())
 
-# Lista Extensa de Ligas de 1.ª Divisão Globais e Competições Principais
+# Lista Extensa de Ligas de 1.ª Divisão Globais
 LEAGUES = {
     # --- PORTUGAL & EUROPA TOP 5 ---
     "Liga Portugal": 94,
@@ -79,26 +81,36 @@ LEAGUES = {
     "Copa Sudamericana": 11
 }
 
-# Ordenação alfabética para facilitar a navegação no menu
 sorted_leagues = dict(sorted(LEAGUES.items()))
-
 selected_league_name = st.sidebar.selectbox("Selecionar Competição:", list(sorted_leagues.keys()))
 selected_league_id = sorted_leagues[selected_league_name]
 
 # -----------------------------------------------------------------------------
-# FUNÇÃO DE CHAMADA À API
+# FUNÇÃO DE CHAMADA À API (DINÂMICA)
 # -----------------------------------------------------------------------------
 def get_fixtures(api_key, league_id, game_date):
-    url = f"https://v3.football.api-sports.io/fixtures?league={league_id}&season=2026&date={game_date}"
+    # Calcula a season com base no ano da data selecionada
+    season_year = game_date.year
+    url = f"https://v3.football.api-sports.io/fixtures?league={league_id}&season={season_year}&date={game_date}"
     headers = {"x-apisports-key": api_key}
+    
     try:
         res = requests.get(url, headers=headers)
         if res.status_code == 200:
             data = res.json()
-            return data.get("response", [])
+            fixtures = data.get("response", [])
+            
+            # Se a liga estiver entre épocas ou transição de ano, tenta o ano anterior
+            if not fixtures:
+                fallback_url = f"https://v3.football.api-sports.io/fixtures?league={league_id}&season={season_year - 1}&date={game_date}"
+                res_fb = requests.get(fallback_url, headers=headers)
+                if res_fb.status_code == 200:
+                    fixtures = res_fb.json().get("response", [])
+                    
+            return fixtures
         return []
     except Exception as e:
-        st.error(f"Erro de ligação: {e}")
+        st.error(f"Erro de ligação à API: {e}")
         return []
 
 # -----------------------------------------------------------------------------
@@ -120,18 +132,23 @@ else:
         home_team, away_team = selected_game.split(" vs ")
         fixture_id_demo = "1035047"
     else:
-        # Puxa os nomes reais das equipas a partir da API
-        games_dict = {f"{f['teams']['home']['name']} vs {f['teams']['away']['name']}": f['fixture']['id'] for f in fixtures}
+        # Puxa os jogos reais do dia com hora local
+        games_dict = {
+            f"{f['teams']['home']['name']} vs {f['teams']['away']['name']} ({f['fixture']['date'][11:16]}h)": f['fixture']['id'] 
+            for f in fixtures
+        }
         selected_game = st.selectbox("Escolher Jogo do Dia:", list(games_dict.keys()))
         must_win = st.checkbox("Must Win Confirmado para o Favorito ou Ambas?", value=True)
         
-        home_team, away_team = selected_game.split(" vs ")
+        # Separa os nomes limpos das equipas
+        raw_names = selected_game.split(" (")[0]
+        home_team, away_team = raw_names.split(" vs ")
         fixture_id_demo = games_dict[selected_game]
 
     if st.button(f"🚀 Analisar {selected_game}"):
         with st.spinner(f"A analisar métricas de {home_team} vs {away_team}..."):
             
-            # Métricas estatísticas de exemplo para validação da interface
+            # Métricas de exemplo
             ht_over_last10 = 70.0        
             cond_avg_goals = 3.1         
             game_over25_general = 58.0   
