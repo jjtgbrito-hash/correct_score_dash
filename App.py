@@ -1,3 +1,4 @@
+
 import streamlit as st
 import requests
 import pandas as pd
@@ -12,7 +13,7 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("⚽ Correct Score & Goal Sniper Pro v2.1")
+st.title("⚽ Correct Score & Goal Sniper Pro v2.2")
 st.caption("Trading Desportivo Profissional • Triagem Automática por Equipas e Ligas")
 st.markdown("---")
 
@@ -25,14 +26,37 @@ api_key = st.sidebar.text_input("API-Sports Key:", type="password")
 st.sidebar.header("📅 Seleção do Jogo")
 selected_date = st.sidebar.date_input("Data dos Jogos:", date.today())
 
-# Lista de Ligas Principais para Over (IDs API-Football)
+# Lista Expandida de Ligas Principais e Secundárias (IDs API-Football)
 LEAGUES = {
+    # Portugal
     "Liga Portugal": 94,
+    "Liga Portugal 2": 95,
+    # Inglaterra
     "Premier League (Inglaterra)": 39,
+    "Championship (Inglaterra)": 40,
+    "League One (Inglaterra)": 41,
+    # Holanda / Bélgica / Alemanha
     "Eredivisie (Holanda)": 88,
+    "Eerste Divisie (Holanda - Over)": 89,
+    "Jupiler Pro League (Bélgica)": 144,
     "Bundesliga (Alemanha)": 78,
+    "2. Bundesliga (Alemanha)": 79,
+    # Espanha / Itália / França
+    "La Liga (Espanha)": 140,
+    "La Liga 2 (Espanha)": 141,
     "Serie A (Itália)": 135,
-    "La Liga (Espanha)": 140
+    "Ligue 1 (França)": 61,
+    # Outras Ligas Europeias de Alto Volume
+    "Bundesliga (Áustria)": 218,
+    "Super League (Suíça)": 207,
+    "Eliteserien (Noruega)": 103,
+    "Allsvenskan (Suécia)": 113,
+    "Superliga (Dinamarca)": 119,
+    "Premiership (Escócia)": 179,
+    # Competições Europeias & América
+    "Champions League": 2,
+    "Europa League": 3,
+    "Brasileirão Série A": 71
 }
 
 selected_league_name = st.sidebar.selectbox("Selecionar Competição:", list(LEAGUES.keys()))
