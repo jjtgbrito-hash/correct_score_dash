@@ -13,8 +13,8 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("⚽ Correct Score & Goal Sniper Pro v2.2")
-st.caption("Trading Desportivo Profissional • Triagem Automática por Equipas e Ligas")
+st.title("⚽ Correct Score & Goal Sniper Pro v2.3")
+st.caption("Trading Desportivo Profissional • Triagem Automática com Cobertura Global de Ligas")
 st.markdown("---")
 
 # -----------------------------------------------------------------------------
@@ -26,41 +26,64 @@ api_key = st.sidebar.text_input("API-Sports Key:", type="password")
 st.sidebar.header("📅 Seleção do Jogo")
 selected_date = st.sidebar.date_input("Data dos Jogos:", date.today())
 
-# Lista Expandida de Ligas Principais e Secundárias (IDs API-Football)
+# Lista Extensa de Ligas de 1.ª Divisão Globais e Competições Principais
 LEAGUES = {
-    # Portugal
+    # --- PORTUGAL & EUROPA TOP 5 ---
     "Liga Portugal": 94,
     "Liga Portugal 2": 95,
-    # Inglaterra
     "Premier League (Inglaterra)": 39,
     "Championship (Inglaterra)": 40,
-    "League One (Inglaterra)": 41,
-    # Holanda / Bélgica / Alemanha
-    "Eredivisie (Holanda)": 88,
-    "Eerste Divisie (Holanda - Over)": 89,
-    "Jupiler Pro League (Bélgica)": 144,
-    "Bundesliga (Alemanha)": 78,
-    "2. Bundesliga (Alemanha)": 79,
-    # Espanha / Itália / França
     "La Liga (Espanha)": 140,
-    "La Liga 2 (Espanha)": 141,
     "Serie A (Itália)": 135,
+    "Bundesliga (Alemanha)": 78,
     "Ligue 1 (França)": 61,
-    # Outras Ligas Europeias de Alto Volume
+
+    # --- ÁSIA & OCEANIA ---
+    "J1 League (Japão)": 98,
+    "K League 1 (Coreia do Sul)": 292,
+    "Super League (China)": 169,
+    "A-League (Austrália)": 188,
+    "Saudi Pro League (Arábia Saudita)": 307,
+    "Stars League (Catar)": 305,
+    "UAE Pro League (EIR)": 301,
+
+    # --- EUROPA (ALTO VOLUME DE GOLOS & LIQUIDEZ) ---
+    "Eredivisie (Holanda)": 88,
+    "Jupiler Pro League (Bélgica)": 144,
     "Bundesliga (Áustria)": 218,
     "Super League (Suíça)": 207,
     "Eliteserien (Noruega)": 103,
     "Allsvenskan (Suécia)": 113,
     "Superliga (Dinamarca)": 119,
     "Premiership (Escócia)": 179,
-    # Competições Europeias & América
-    "Champions League": 2,
-    "Europa League": 3,
-    "Brasileirão Série A": 71
+    "Super Lig (Turquia)": 203,
+    "Stoiximan Super League (Grécia)": 197,
+    "Ekstraklasa (Polónia)": 106,
+    "1. Liga (Rep. Checa)": 345,
+    "Liga I (Roménia)": 283,
+    "Prva HNL (Croácia)": 210,
+
+    # --- AMÉRICAS ---
+    "MLS (EUA / Canadá)": 253,
+    "Brasileirão Série A (Brasil)": 71,
+    "Liga Profesional (Argentina)": 128,
+    "Liga MX (México)": 262,
+    "Categoría Primera A (Colômbia)": 239,
+    "Primera División (Chile)": 265,
+
+    # --- COMPETIÇÕES INTERNACIONAIS ---
+    "UEFA Champions League": 2,
+    "UEFA Europa League": 3,
+    "UEFA Conference League": 848,
+    "Copa Libertadores": 13,
+    "Copa Sudamericana": 11
 }
 
-selected_league_name = st.sidebar.selectbox("Selecionar Competição:", list(LEAGUES.keys()))
-selected_league_id = LEAGUES[selected_league_name]
+# Ordenação alfabética para facilitar a navegação no menu
+sorted_leagues = dict(sorted(LEAGUES.items()))
+
+selected_league_name = st.sidebar.selectbox("Selecionar Competição:", list(sorted_leagues.keys()))
+selected_league_id = sorted_leagues[selected_league_name]
 
 # -----------------------------------------------------------------------------
 # FUNÇÃO DE CHAMADA À API
@@ -90,7 +113,7 @@ else:
         st.warning(f"Sem jogos agendados na API para {selected_league_name} na data {selected_date}.")
         st.info("💡 Exemplo de demonstração de seleção por equipas:")
         
-        games_list = ["SL Benfica vs SC Braga", "Sporting CP vs FC Porto", "Vitória SC vs Rio Ave"]
+        games_list = ["Demonstração Casa vs Demonstração Fora"]
         selected_game = st.selectbox("Escolher Jogo do Dia:", games_list)
         must_win = st.checkbox("Must Win Confirmado para o Favorito ou Ambas?", value=True)
         
@@ -108,7 +131,7 @@ else:
     if st.button(f"🚀 Analisar {selected_game}"):
         with st.spinner(f"A analisar métricas de {home_team} vs {away_team}..."):
             
-            # Métricas de Demonstração
+            # Métricas estatísticas de exemplo para validação da interface
             ht_over_last10 = 70.0        
             cond_avg_goals = 3.1         
             game_over25_general = 58.0   
